@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>本地服务控制台</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23165dff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236aa1ff%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%227%22%20y%3D%228%22%20width%3D%2218%22%20height%3D%227%22%20rx%3D%222%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%2217%22%20width%3D%2218%22%20height%3D%227%22%20rx%3D%222%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2211.5%22%20r%3D%221.25%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2220.5%22%20r%3D%221.25%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E">
+<meta name="theme-color" content="#165dff">
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --surface-2: #f2f3f5;
+    --surface-3: #e9ebef;
+    --border: #e5e6eb;
+    --border-strong: #d0d3d9;
+    --text: #1d2129;
+    --text-2: #4e5969;
+    --text-3: #86909c;
+    --brand: #165dff;
+    --brand-hover: #0e42d2;
+    --brand-soft: #e8f3ff;
+    --success: #00b42a;
+    --success-soft: #e8ffea;
+    --danger: #f53f3f;
+    --danger-soft: #ffece8;
+    --warning: #ff7d00;
+    --warning-soft: #fff7e8;
+    --shadow-sm: 0 1px 2px rgba(29, 33, 41, .04);
+    --shadow-md: 0 4px 16px rgba(29, 33, 41, .08);
+    --shadow-lg: 0 16px 48px rgba(29, 33, 41, .18);
+    --radius: 10px;
+    --radius-sm: 6px;
+    --topbar-h: 60px;
+    --cols: minmax(240px, 2.4fr) 118px 84px 148px 92px 104px 196px;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #0f1114;
+    --surface: #17191d;
+    --surface-2: #1f2227;
+    --surface-3: #282c33;
+    --border: #2a2d33;
+    --border-strong: #3a3e45;
+    --text: #e8eaed;
+    --text-2: #a9aeb8;
+    --text-3: #6f7682;
+    --brand: #3b7bff;
+    --brand-hover: #5b93ff;
+    --brand-soft: rgba(59, 123, 255, .16);
+    --success: #23c343;
+    --success-soft: rgba(35, 195, 67, .16);
+    --danger: #f76560;
+    --danger-soft: rgba(247, 101, 96, .16);
+    --warning: #ff9a2e;
+    --warning-soft: rgba(255, 154, 46, .16);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, .4);
+    --shadow-lg: 0 16px 48px rgba(0, 0, 0, .55);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  .num, .mono { font-variant-numeric: tabular-nums; }
+  .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; }
+
+  svg { display: block; flex-shrink: 0; }
+
+  /* ---------------- 顶栏 ---------------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    height: var(--topbar-h);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: saturate(180%) blur(12px);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1240px; height: 100%; margin: 0 auto;
+    padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--brand), #6aa1ff);
+    color: #fff; display: grid; place-items: center;
+    box-shadow: 0 2px 8px rgba(22, 93, 255, .28);
+  }
+  .brand-text { min-width: 0; }
+  .brand-text h1 { font-size: 15px; font-weight: 600; letter-spacing: .2px; white-space: nowrap; }
+  .brand-text .sub { font-size: 11px; color: var(--text-3); letter-spacing: .4px; text-transform: uppercase; }
+
+  .topbar-actions { display: flex; align-items: center; gap: 8px; }
+  .live {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 12px; color: var(--text-3);
+    padding: 0 10px 0 4px; height: 32px;
+    border-right: 1px solid var(--border); margin-right: 2px;
+  }
+  .live-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--success);
+    box-shadow: 0 0 0 3px var(--success-soft);
+  }
+  .live.offline .live-dot { background: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+
+  /* ---------------- 按钮 ---------------- */
+  .btn {
+    height: 32px; padding: 0 14px;
+    border: 1px solid var(--border); background: var(--surface);
+    border-radius: var(--radius-sm);
+    font: inherit; font-size: 13px; color: var(--text);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; white-space: nowrap;
+    transition: background .14s, border-color .14s, color .14s, box-shadow .14s, transform .08s;
+  }
+  .btn:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border-strong); }
+  .btn:active:not(:disabled) { transform: translateY(.5px); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn:focus-visible, .icon-btn:focus-visible, .tab:focus-visible, .seg-btn:focus-visible {
+    outline: 2px solid var(--brand); outline-offset: 1px;
+  }
+
+  .btn.primary {
+    background: var(--brand); border-color: var(--brand); color: #fff;
+    box-shadow: 0 1px 2px rgba(22, 93, 255, .25);
+  }
+  .btn.primary:hover:not(:disabled) { background: var(--brand-hover); border-color: var(--brand-hover); }
+
+  .btn.danger-outline { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); }
+  .btn.danger-outline:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger); }
+
+  .btn.success-outline { color: var(--success); border-color: color-mix(in srgb, var(--success) 40%, var(--border)); }
+  .btn.success-outline:hover:not(:disabled) { background: var(--success-soft); border-color: var(--success); }
+
+  .btn.loading {
+    opacity: 1; color: var(--brand); border-color: color-mix(in srgb, var(--brand) 35%, var(--border));
+    background: var(--brand-soft);
+  }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--text-2); }
+  .btn.ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+  .btn.confirming { color: var(--danger); background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 35%, transparent); font-weight: 500; }
+
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+  .btn.block { min-width: 76px; }
+
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-2); display: grid; place-items: center; cursor: pointer;
+    transition: background .14s, border-color .14s, color .14s;
+  }
+  .icon-btn:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
+  .icon-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .icon-btn.spinning svg { animation: spin .7s linear infinite; }
+
+  .spinner {
+    width: 13px; height: 13px; border-radius: 50%;
+    border: 2px solid currentColor; border-right-color: transparent;
+    display: inline-block; animation: spin .7s linear infinite; flex-shrink: 0;
+  }
+  .spinner.sm { width: 10px; height: 10px; border-width: 1.6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------------- 主体 ---------------- */
+  .main { max-width: 1240px; margin: 0 auto; padding: 24px 24px 64px; }
+
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+  .page-head h2 { font-size: 20px; font-weight: 600; letter-spacing: .2px; }
+  .page-head p { color: var(--text-3); font-size: 13px; margin-top: 4px; }
+
+  /* ---------------- 指标卡 ---------------- */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px;
+    box-shadow: var(--shadow-sm);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  }
+  .stat .label { font-size: 12px; color: var(--text-3); letter-spacing: .2px; }
+  .stat .value { font-size: 26px; font-weight: 600; margin-top: 6px; letter-spacing: -.4px; line-height: 1.15; }
+  .stat .value small { font-size: 13px; font-weight: 400; color: var(--text-3); margin-left: 3px; letter-spacing: 0; }
+  .stat .foot { font-size: 12px; color: var(--text-3); margin-top: 6px; }
+  .stat .ico {
+    width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center;
+    background: var(--surface-2); color: var(--text-2);
+  }
+  .stat.ok .ico { background: var(--success-soft); color: var(--success); }
+  .stat.info .ico { background: var(--brand-soft); color: var(--brand); }
+  .stat.warn .ico { background: var(--warning-soft); color: var(--warning); }
+
+  /* ---------------- 面板 ---------------- */
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden;
+  }
+  .panel-head {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .tabs { display: inline-flex; gap: 2px; background: var(--surface-2); padding: 3px; border-radius: 8px; }
+  .tab {
+    border: none; background: transparent; color: var(--text-2);
+    font: inherit; font-size: 13px; height: 28px; padding: 0 12px;
+    border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: background .14s, color .14s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); font-weight: 500; }
+  .tab .cnt { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+  .search { position: relative; width: 220px; }
+  .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-3); }
+  .search input {
+    width: 100%; height: 32px; padding: 0 10px 0 32px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text); font: inherit; font-size: 13px; outline: none;
+    transition: border-color .14s, box-shadow .14s;
+  }
+  .search input::placeholder { color: var(--text-3); }
+  .search input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+
+  /* ---------------- 表格 ---------------- */
+  .thead, .tool { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 16px; }
+  .thead {
+    padding: 10px 18px; background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px; color: var(--text-3); font-weight: 500; letter-spacing: .3px;
+  }
+  .thead .right { text-align: right; }
+
+  .tool {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    position: relative; transition: background .14s;
+  }
+  .tool:last-child { border-bottom: none; }
+  .tool:hover { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+  .tool.busy { background: color-mix(in srgb, var(--brand-soft) 55%, transparent); }
+  .tool.busy::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--brand);
+  }
+
+  .svc { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .svc-ico {
+    width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 14px; font-weight: 600;
+    background: var(--surface-2); color: var(--text-2);
+    border: 1px solid var(--border);
+  }
+  .svc.on .svc-ico { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
+  .svc-info { min-width: 0; }
+  .svc-name { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+  .svc-name .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .svc-sub {
+    display: flex; align-items: center; gap: 8px; margin-top: 3px;
+    font-size: 12px; color: var(--text-3); min-width: 0;
+  }
+  .svc-sub .desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .svc-sub a { color: var(--brand); text-decoration: none; display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
+  .svc-sub a:hover { text-decoration: underline; }
+
+  .tag {
+    font-size: 11px; font-weight: 500; line-height: 1;
+    padding: 3px 6px; border-radius: 4px; white-space: nowrap;
+    background: var(--surface-3); color: var(--text-2);
+  }
+  .tag.brand { background: var(--brand-soft); color: var(--brand); }
+  .tag.warn { background: var(--warning-soft); color: var(--warning); }
+
+  .status { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-2); }
+  .status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); flex-shrink: 0; }
+  .status.on { color: var(--success); }
+  .status.on .dot { background: var(--success); box-shadow: 0 0 0 3px var(--success-soft); }
+  .status.pending { color: var(--brand); }
+  .status.pending .dot { display: none; }
+
+  .cell { min-width: 0; font-size: 13px; color: var(--text-2); }
+  .cell .dim { color: var(--text-3); }
+
+  .mem { display: flex; flex-direction: column; gap: 5px; }
+  .mem-top { display: flex; align-items: baseline; gap: 4px; font-size: 13px; color: var(--text); }
+  .mem-top .unit { font-size: 11px; color: var(--text-3); }
+  .bar { height: 4px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+  .bar i { display: block; height: 100%; min-width: 6px; border-radius: 4px; background: var(--brand); transition: width .4s ease; }
+  .bar i.hi { background: var(--warning); }
+
+  /* 开关 */
+  .switch { position: relative; width: 36px; height: 20px; display: inline-block; flex-shrink: 0; }
+  .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 2; }
+  .switch input:disabled { cursor: not-allowed; }
+  .slider {
+    position: absolute; inset: 0; border-radius: 20px;
+    background: var(--border-strong); transition: background .18s;
+  }
+  .slider::before {
+    content: ""; position: absolute; width: 16px; height: 16px; left: 2px; top: 2px;
+    background: #fff; border-radius: 50%; transition: transform .18s;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  }
+  .switch input:checked + .slider { background: var(--brand); }
+  .switch input:checked + .slider::before { transform: translateX(16px); }
+  .switch input:disabled + .slider { opacity: .45; }
+  .switch input:focus-visible + .slider { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+  .auto-cell { display: flex; align-items: center; gap: 8px; }
+  .auto-cell .spinner { color: var(--brand); }
+  .auto-cell .state { font-size: 12px; color: var(--text-3); }
+
+  .actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+
+  /* 空状态 */
+  .empty { padding: 56px 24px; text-align: center; color: var(--text-3); }
+  .empty .ico {
+    width: 44px; height: 44px; border-radius: 12px; margin: 0 auto 14px;
+    background: var(--surface-2); display: grid; place-items: center; color: var(--text-3);
+  }
+  .empty h3 { font-size: 14px; font-weight: 600; color: var(--text-2); margin-bottom: 4px; }
+  .empty p { font-size: 13px; }
+
+  .footnote { margin-top: 14px; font-size: 12px; color: var(--text-3); display: flex; gap: 6px; align-items: center; }
+
+  /* ---------------- Toast ---------------- */
+  .toasts { position: fixed; top: 72px; right: 24px; z-index: 40; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+  .toast {
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; font-size: 13px; box-shadow: var(--shadow-md);
+    display: flex; align-items: center; gap: 8px; max-width: 420px;
+    opacity: 0; transform: translateX(12px); pointer-events: none;
+    transition: opacity .2s, transform .2s;
+  }
+  .toast.show { opacity: 1; transform: none; pointer-events: auto; }
+  .toast .ico { display: grid; place-items: center; flex-shrink: 0; }
+  .toast.ok .ico { color: var(--success); }
+  .toast.err .ico { color: var(--danger); }
+  .toast.pending .ico { color: var(--brand); }
+
+  /* ---------------- 对话框 ---------------- */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(15, 18, 24, .45);
+    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; animation: fade .16s ease; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; width: 100%; max-width: 540px;
+    box-shadow: var(--shadow-lg); overflow: hidden;
+    animation: rise .2s cubic-bezier(.2, .8, .2, 1);
+  }
+  .modal-head { padding: 20px 22px 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .modal-head h2 { font-size: 16px; font-weight: 600; }
+  .modal-head p { font-size: 12px; color: var(--text-3); margin-top: 4px; }
+  .modal-body { padding: 18px 22px; }
+  .modal-foot {
+    padding: 14px 22px; display: flex; justify-content: flex-end; gap: 10px;
+    border-top: 1px solid var(--border); background: var(--surface-2);
+  }
+
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  .field > label { display: block; font-size: 12px; color: var(--text-2); font-weight: 500; margin-bottom: 7px; }
+  .field .req { color: var(--danger); margin-left: 2px; }
+  .input-row { display: flex; gap: 8px; }
+  .input-row input { flex: 1; }
+  .field input[type=text] {
+    width: 100%; height: 36px; padding: 0 12px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text); font: inherit; font-size: 13px; outline: none;
+    transition: border-color .14s, box-shadow .14s;
+  }
+  .field input[type=text]::placeholder { color: var(--text-3); }
+  .field input[type=text]:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .field .hint { font-size: 12px; color: var(--text-3); margin-top: 8px; line-height: 1.6; }
+  .field .hint code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    padding: 1px 5px; border-radius: 4px; color: var(--text-2);
+  }
+
+  .detect-box {
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface-2); margin-bottom: 16px; overflow: hidden;
+  }
+  .detect-box .rows { padding: 10px 14px; display: grid; gap: 1px; }
+  .detect-box .row { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; font-size: 12px; }
+  .detect-box .row > span:first-child { color: var(--text-3); white-space: nowrap; }
+  .detect-box .row > span:last-child { text-align: right; word-break: break-all; color: var(--text); }
+  .detect-box .note {
+    padding: 9px 14px; border-top: 1px solid var(--border);
+    font-size: 12px; line-height: 1.6; display: flex; gap: 7px; align-items: flex-start;
+    background: var(--surface);
+  }
+  .detect-box .note .ico { margin-top: 1px; }
+  .detect-box .note.warn { color: var(--warning); }
+  .detect-box .note.err { color: var(--danger); }
+  .detect-box .note.ok { color: var(--success); }
+  .detect-box .note.plain { color: var(--text-3); }
+
+  /* ---------------- 响应式 ---------------- */
+  @media (max-width: 1100px) {
+    :root { --cols: minmax(220px, 2fr) 110px 76px 132px 84px 96px 176px; }
+  }
+  @media (max-width: 920px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .thead { display: none; }
+    .tool { grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 16px; }
+    .tool .svc { grid-column: 1 / -1; }
+    .tool .cell::before {
+      content: attr(data-label); display: block; font-size: 11px; color: var(--text-3); margin-bottom: 3px;
+    }
+    .tool .svc::before { display: none; }
+    .tool .actions { grid-column: 1 / -1; justify-content: flex-start; }
+    .search { width: 100%; }
+    .panel-head { flex-direction: column; align-items: stretch; }
+  }
+  @media (max-width: 520px) {
+    .topbar-inner { padding: 0 16px; }
+    .main { padding: 18px 16px 48px; }
+    .brand-text .sub { display: none; }
+    .live { display: none; }
+    .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat { padding: 13px 14px; }
+    .stat .value { font-size: 22px; }
+    .toasts { right: 12px; left: 12px; align-items: stretch; }
+    .toast { max-width: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1>本地服务控制台</h1>
+        <div class="sub">Local Services Console</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="live" id="liveState" title="与面板服务的连接状态">
+        <span class="live-dot"></span><span id="lastUpdate">连接中…</span>
+      </div>
+      <button class="icon-btn" id="themeBtn" title="切换深色 / 浅色" aria-label="切换主题">
+        <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+      <button class="icon-btn" id="refreshBtn" title="立即刷新" aria-label="刷新">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      </button>
+      <button class="btn primary" id="addBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        添加工具
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="page-head">
+    <div>
+      <h2>服务列表</h2>
+      <p>统一管理本地自建服务的启动、停止与开机自启</p>
+    </div>
+  </div>
+
+  <section class="stats">
+    <div class="stat ok">
+      <div>
+        <div class="label">运行中</div>
+        <div class="value num" id="sumRunning">—</div>
+        <div class="foot" id="sumRunningFoot">&nbsp;</div>
+      </div>
+      <div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+    </div>
+    <div class="stat info">
+      <div>
+        <div class="label">已纳管服务</div>
+        <div class="value num" id="sumTotal">—</div>
+        <div class="foot" id="sumTotalFoot">&nbsp;</div>
+      </div>
+      <div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div>
+    </div>
+    <div class="stat warn">
+      <div>
+        <div class="label">合计内存占用</div>
+        <div class="value num" id="sumMem">—</div>
+        <div class="foot" id="sumMemFoot">&nbsp;</div>
+      </div>
+      <div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19V5M12 19V9M18 19v-7"/></svg></div>
+    </div>
+    <div class="stat">
+      <div>
+        <div class="label">开机自启</div>
+        <div class="value num" id="sumAuto">—</div>
+        <div class="foot" id="sumAutoFoot">&nbsp;</div>
+      </div>
+      <div class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/><circle cx="12" cy="12" r="3"/></svg></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-filter="all" role="tab">全部 <span class="cnt" id="cntAll">0</span></button>
+        <button class="tab" data-filter="running" role="tab">运行中 <span class="cnt" id="cntRunning">0</span></button>
+        <button class="tab" data-filter="stopped" role="tab">已停止 <span class="cnt" id="cntStopped">0</span></button>
+      </div>
+      <div class="search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="text" id="searchInput" placeholder="搜索名称或端口" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="thead">
+      <div>服务</div>
+      <div>状态</div>
+      <div>端口</div>
+      <div>内存</div>
+      <div>PID</div>
+      <div>开机自启</div>
+      <div class="right">操作</div>
+    </div>
+
+    <div id="tools"></div>
+  </section>
+
+  <div class="footnote">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+    <span>「移除」只解除纳管，不会停止服务本身；「仅监控」表示未识别到启动命令，面板无法启动它。</span>
+  </div>
+</main>
+
+<div class="toasts" id="toasts"></div>
+
+<div class="modal-backdrop" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h2 id="addTitle">添加本地服务</h2>
+        <p>填入服务地址即可纳管，面板会自动探测启动命令</p>
+      </div>
+      <button class="icon-btn" id="closeModalBtn" aria-label="关闭">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="urlInput">服务地址<span class="req">*</span></label>
+        <div class="input-row">
+          <input type="text" id="urlInput" placeholder="http://127.0.0.1:9000" autocomplete="off" spellcheck="false">
+          <button class="btn block" id="detectBtn">检测</button>
+        </div>
+        <div class="hint">
+          支持 <code>http://127.0.0.1:9000</code>、<code>localhost:9000</code>、<code>127.0.0.1:9000/api</code>，或直接填端口 <code>9000</code>。仅支持本地服务。
+        </div>
+      </div>
+
+      <div class="detect-box" id="detectBox" style="display:none"></div>
+
+      <div class="field">
+        <label for="nameInput">显示名称</label>
+        <input type="text" id="nameInput" placeholder="留空则使用自动探测的名称" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="cancelBtn">取消</button>
+      <button class="btn primary" id="confirmAddBtn" disabled>添加</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+
+// 控制台自身所在端口（页面由面板服务提供），用于识别"面板自己"这一行
+const SELF_PORT = Number(location.port) || 8888;
+
+// ---------- 主题 ----------
+(function initTheme() {
+  const saved = localStorage.getItem('tl-theme');
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = saved || (prefersDark ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', theme);
+  updateThemeIcon(theme);
+})();
+
+function updateThemeIcon(theme) {
+  const icon = $('#themeIcon');
+  if (!icon) return;
+  icon.innerHTML = theme === 'dark'
+    ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+    : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+}
+
+$('#themeBtn').addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('tl-theme', next);
+  updateThemeIcon(next);
+});
+
+// ---------- 状态 ----------
+// pending: { [toolId]: { action: 'start'|'stop'|'autostart'|'remove', startedAt: number } }
+const pending = {};
+let toolsCache = [];
+let refreshing = false;
+let tickTimer = null;
+let filter = 'all';
+let keyword = '';
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+const ICON = {
+  ok: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>',
+  err: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.5M12 16h.01"/></svg>',
+  warn: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+  ext: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>',
+  box: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg>'
+};
+
+// ---------- Toast（右上角堆叠） ----------
+let toastSeq = 0;
+function toast(msg, kind) {
+  const wrap = $('#toasts');
+  const id = 't' + (++toastSeq);
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  el.dataset.toast = id;
+  el.innerHTML = kind === 'pending'
+    ? '<span class="ico"><span class="spinner sm"></span></span><span class="msg"></span>'
+    : `<span class="ico">${kind === 'ok' ? ICON.ok : (kind === 'err' ? ICON.err : '')}</span><span class="msg"></span>`;
+  el.querySelector('.msg').textContent = msg;
+  wrap.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+
+  if (kind !== 'pending') {
+    setTimeout(() => {
+      el.classList.remove('show');
+      setTimeout(() => el.remove(), 220);
+    }, 2600);
+  }
+  return id;
+}
+function dismissToast(id) {
+  const el = document.querySelector(`[data-toast="${id}"]`);
+  if (!el) return;
+  el.classList.remove('show');
+  setTimeout(() => el.remove(), 220);
+}
+
+function elapsedText(id) {
+  const p = pending[id];
+  if (!p) return '';
+  const s = Math.max(0, Math.round((Date.now() - p.startedAt) / 1000));
+  return s > 0 ? `${s}s` : '';
+}
+
+function matchesFilter(t) {
+  if (filter === 'running' && !t.running) return false;
+  if (filter === 'stopped' && t.running) return false;
+  if (keyword) {
+    const hay = `${t.name} ${t.port} ${t.description || ''}`.toLowerCase();
+    if (!hay.includes(keyword)) return false;
+  }
+  return true;
+}
+
+function renderRow(t) {
+  const p = pending[t.id];
+  const busy = !!p;
+  const isSelf = t.is_self === true || Number(t.port) === SELF_PORT;
+  const isActing = p && (p.action === 'start' || p.action === 'stop');
+
+  let statusHtml;
+  if (isActing) {
+    const label = p.action === 'start' ? '启动中' : '停止中';
+    statusHtml = `<span class="status pending"><span class="spinner sm"></span>${label}<span data-elapsed="${t.id}">${elapsedText(t.id)}</span></span>`;
+  } else if (t.running) {
+    statusHtml = '<span class="status on"><span class="dot"></span>运行中</span>';
+  } else {
+    statusHtml = '<span class="status"><span class="dot"></span>已停止</span>';
+  }
+
+  let actionBtn;
+  if (isActing) {
+    const label = p.action === 'start' ? '启动中' : '停止中';
+    actionBtn = `<button class="btn block loading" disabled aria-busy="true"><span class="spinner sm"></span>${label}<span data-elapsed="${t.id}">${elapsedText(t.id)}</span></button>`;
+  } else if (isSelf) {
+    actionBtn = '<button class="btn block" disabled title="这是控制台自身，不能由面板控制">面板自身</button>';
+  } else if (t.running) {
+    actionBtn = '<button class="btn block danger-outline" data-action="stop">停止</button>';
+  } else if (t.manageable === false) {
+    actionBtn = '<button class="btn block" disabled title="仅监控模式：未识别到启动命令，面板无法启动它">无法启动</button>';
+  } else {
+    actionBtn = '<button class="btn block success-outline" data-action="start">启动</button>';
+  }
+
+  const autoPending = p && p.action === 'autostart';
+  const autoLocked = busy || t.manageable === false || isSelf;
+  const memVal = t.running ? (t.mem_mb || 0) : null;
+  const pct = memVal == null ? 0 : Math.min(100, Math.round(memVal / 512 * 100));
+
+  const tags = [];
+  if (isSelf) tags.push('<span class="tag warn">面板自身</span>');
+  if (t.autostart && !isSelf) tags.push('<span class="tag brand">自启</span>');
+  if (t.manageable === false && !isSelf) tags.push('<span class="tag warn">仅监控</span>');
+
+  return `
+    <div class="tool${busy ? ' busy' : ''}" data-id="${esc(t.id)}">
+      <div class="svc${t.running ? ' on' : ''}">
+        <div class="svc-ico">${ICON.box}</div>
+        <div class="svc-info">
+          <div class="svc-name"><span class="txt" title="${esc(t.name)}">${esc(t.name)}</span>${tags.join('')}</div>
+          <div class="svc-sub">
+            ${t.description ? `<span class="desc">${esc(t.description)}</span>` : ''}
+            <a href="${esc(t.url)}" target="_blank" rel="noopener">打开 ${ICON.ext}</a>
+          </div>
+        </div>
+      </div>
+      <div class="cell" data-label="状态">${statusHtml}</div>
+      <div class="cell num mono" data-label="端口">${esc(t.port)}</div>
+      <div class="cell" data-label="内存">
+        ${memVal == null
+          ? '<span class="dim">—</span>'
+          : `<div class="mem"><div class="mem-top"><span class="num">${memVal}</span><span class="unit">MB</span></div><div class="bar"><i class="${memVal > 256 ? 'hi' : ''}" style="width:${pct}%"></i></div></div>`}
+      </div>
+      <div class="cell num mono" data-label="PID">${t.pid ? esc(t.pid) : '<span class="dim">—</span>'}</div>
+      <div class="cell" data-label="开机自启">
+        <div class="auto-cell" title="${isSelf ? '控制台自身不支持开机自启设置' : (t.manageable === false ? '仅监控模式不支持开机自启' : '控制该服务是否随开机自动启动')}">
+          ${autoPending ? '<span class="spinner sm"></span>' : ''}
+          <label class="switch">
+            <input type="checkbox" data-id="${esc(t.id)}" ${t.autostart ? 'checked' : ''} ${autoLocked ? 'disabled' : ''} aria-label="开机自启">
+            <span class="slider"></span>
+          </label>
+          <span class="state">${(t.manageable === false || isSelf) ? '不可用' : (t.autostart ? '已开启' : '已关闭')}</span>
+        </div>
+      </div>
+      <div class="cell actions">
+        ${actionBtn}
+        <button class="btn sm ghost" data-remove="${esc(t.id)}" title="解除纳管（不会停止服务）">移除</button>
+      </div>
+    </div>`;
+}
+
+function render(tools) {
+  toolsCache = tools;
+
+  let running = 0, mem = 0, auto = 0, monitor = 0;
+  tools.forEach(t => {
+    if (t.running) { running++; mem += (t.mem_mb || 0); }
+    if (t.autostart) auto++;
+    if (t.manageable === false) monitor++;
+  });
+  const stopped = tools.length - running;
+
+  $('#sumRunning').textContent = running;
+  $('#sumRunningFoot').textContent = stopped > 0 ? `${stopped} 个已停止` : '全部在线';
+  $('#sumTotal').textContent = tools.length;
+  $('#sumTotalFoot').textContent = monitor > 0 ? `${monitor} 个仅监控` : '全部可完全管理';
+  $('#sumMem').innerHTML = `${Math.round(mem * 10) / 10}<small>MB</small>`;
+  $('#sumMemFoot').textContent = running > 0 ? `平均 ${Math.round(mem / running * 10) / 10} MB / 服务` : '暂无运行服务';
+  $('#sumAuto').textContent = auto;
+  $('#sumAutoFoot').textContent = `共 ${tools.length} 个服务`;
+
+  $('#cntAll').textContent = tools.length;
+  $('#cntRunning').textContent = running;
+  $('#cntStopped').textContent = stopped;
+
+  const visible = tools.filter(matchesFilter);
+  const box = $('#tools');
+  if (!visible.length) {
+    box.innerHTML = `
+      <div class="empty">
+        <div class="ico">${ICON.box}</div>
+        <h3>${tools.length ? '没有匹配的服务' : '还没有纳管任何服务'}</h3>
+        <p>${tools.length ? '换个筛选条件或清空搜索关键词试试' : '点击右上角「添加工具」，填入本地服务地址即可纳管'}</p>
+      </div>`;
+    return;
+  }
+  box.innerHTML = visible.map(renderRow).join('');
+}
+
+// 每 0.5 秒刷新进行中操作的耗时，让用户看到"它还在处理"
+function startTick() {
+  if (tickTimer) return;
+  tickTimer = setInterval(() => {
+    const ids = Object.keys(pending);
+    if (!ids.length) { stopTick(); return; }
+    ids.forEach(id => {
+      document.querySelectorAll(`[data-elapsed="${id}"]`).forEach(el => {
+        el.textContent = elapsedText(id);
+      });
+    });
+  }, 500);
+}
+function stopTick() { clearInterval(tickTimer); tickTimer = null; }
+
+function setPending(id, action) {
+  pending[id] = { action, startedAt: Date.now() };
+  render(toolsCache);
+  startTick();
+}
+function clearPending(id) {
+  delete pending[id];
+  if (!Object.keys(pending).length) stopTick();
+}
+
+function setLive(online) {
+  const el = $('#liveState');
+  el.classList.toggle('offline', !online);
+}
+
+async function refresh(silent) {
+  if (refreshing) return;
+  refreshing = true;
+  const btn = $('#refreshBtn');
+  if (!silent) btn.classList.add('spinning');
+  try {
+    const res = await fetch('/api/tools');
+    const data = await res.json();
+    if (data.ok) {
+      render(data.tools);
+      setLive(true);
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      $('#lastUpdate').textContent = `已同步 ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+  } catch (e) {
+    setLive(false);
+    $('#lastUpdate').textContent = '连接失败';
+    if (!silent) toast('连接管理服务失败', 'err');
+  } finally {
+    refreshing = false;
+    btn.classList.remove('spinning');
+  }
+}
+
+async function control(id, action) {
+  if (pending[id]) return;               // 防重复点击
+  const tool = toolsCache.find(t => t.id === id);
+  const name = tool ? tool.name : id;
+  setPending(id, action);                 // 立刻给出反馈
+  const tid = toast(`${action === 'start' ? '正在启动' : '正在停止'} ${name}…`, 'pending');
+  try {
+    const res = await fetch('/api/control', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, action })
+    });
+    const data = await res.json();
+    const ok = data.ok;
+    const verb = action === 'start' ? '启动' : '停止';
+    toast(ok ? `${name} ${verb}成功` : `${name} ${verb}失败：${data.message || '未知错误'}`, ok ? 'ok' : 'err');
+  } catch (e) {
+    toast(`${name} 操作失败：网络错误`, 'err');
+  } finally {
+    dismissToast(tid);
+    clearPending(id);
+    await refresh(true);
+  }
+}
+
+async function setAutostart(id, enable) {
+  if (pending[id]) return;
+  const tool = toolsCache.find(t => t.id === id);
+  const name = tool ? tool.name : id;
+  setPending(id, 'autostart');
+  const tid = toast(`正在${enable ? '开启' : '关闭'} ${name} 的开机自启…`, 'pending');
+  try {
+    const res = await fetch('/api/autostart', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, enable })
+    });
+    const data = await res.json();
+    toast(data.ok ? `${name}：${data.message || '已更新'}` : `${name}：${data.message || '更新失败'}`,
+          data.ok ? 'ok' : 'err');
+  } catch (e) {
+    toast(`${name} 更新失败：网络错误`, 'err');
+  } finally {
+    dismissToast(tid);
+    clearPending(id);
+    await refresh(true);
+  }
+}
+
+// ---------------- 移除工具（两步确认，防误触） ----------------
+const removeArmed = {};
+function handleRemoveClick(el) {
+  const id = el.dataset.remove;
+  if (pending[id]) return;
+
+  if (!removeArmed[id]) {
+    removeArmed[id] = setTimeout(() => {
+      delete removeArmed[id];
+      const cur = document.querySelector(`[data-remove="${id}"]`);
+      if (cur) { cur.classList.remove('confirming'); cur.textContent = '移除'; }
+    }, 3000);
+    el.classList.add('confirming');
+    el.textContent = '确认移除？';
+    return;
+  }
+
+  clearTimeout(removeArmed[id]);
+  delete removeArmed[id];
+  const tool = toolsCache.find(t => t.id === id);
+  removeTool(id, tool ? tool.name : id);
+}
+
+async function removeTool(id, name) {
+  setPending(id, 'remove');
+  const tid = toast(`正在移除 ${name}…`, 'pending');
+  try {
+    const res = await fetch('/api/tools/remove', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id })
+    });
+    const data = await res.json();
+    toast(data.ok ? (data.message || '已移除') : (data.message || '移除失败'),
+          data.ok ? 'ok' : 'err');
+  } catch (e) {
+    toast('移除失败：网络错误', 'err');
+  } finally {
+    dismissToast(tid);
+    clearPending(id);
+    await refresh(true);
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.btn[data-action]');
+  if (btn && !btn.disabled) {
+    control(btn.closest('.tool').dataset.id, btn.dataset.action);
+    return;
+  }
+  if (e.target.closest('#refreshBtn')) { refresh(false); return; }
+  if (e.target.closest('#addBtn')) { openAddModal(); return; }
+
+  const tab = e.target.closest('.tab[data-filter]');
+  if (tab) {
+    filter = tab.dataset.filter;
+    document.querySelectorAll('.tab[data-filter]').forEach(t => t.classList.toggle('active', t === tab));
+    render(toolsCache);
+    return;
+  }
+
+  const rm = e.target.closest('[data-remove]');
+  if (rm) { handleRemoveClick(rm); return; }
+});
+
+document.addEventListener('change', (e) => {
+  if (e.target.type === 'checkbox' && e.target.dataset.id) {
+    if (pending[e.target.dataset.id]) { render(toolsCache); return; }
+    setAutostart(e.target.dataset.id, e.target.checked);
+  }
+});
+
+$('#searchInput').addEventListener('input', (e) => {
+  keyword = e.target.value.trim().toLowerCase();
+  render(toolsCache);
+});
+
+// ---------------- 添加对话框 ----------------
+const modal = $('#addModal');
+const urlInput = $('#urlInput');
+const nameInput = $('#nameInput');
+const detectBox = $('#detectBox');
+const confirmAddBtn = $('#confirmAddBtn');
+const detectBtn = $('#detectBtn');
+let detectedInfo = null;
+
+function openAddModal() {
+  detectedInfo = null;
+  urlInput.value = '';
+  nameInput.value = '';
+  detectBox.style.display = 'none';
+  detectBox.innerHTML = '';
+  confirmAddBtn.disabled = true;
+  modal.classList.add('open');
+  setTimeout(() => urlInput.focus(), 50);
+}
+function closeAddModal() { modal.classList.remove('open'); }
+
+function row(k, v, mono) {
+  return `<div class="row"><span>${esc(k)}</span><span class="${mono ? 'mono' : ''}">${esc(v)}</span></div>`;
+}
+
+function note(cls, icon, text) {
+  return `<div class="note ${cls}">${icon ? `<span class="ico">${icon}</span>` : ''}<span>${esc(text)}</span></div>`;
+}
+
+function renderDetect(info, errMsg) {
+  detectBox.style.display = 'block';
+  if (errMsg) {
+    detectBox.innerHTML = note('err', ICON.err, errMsg);
+    confirmAddBtn.disabled = true;
+    return;
+  }
+
+  let rows = '';
+  rows += row('端口', info.port);
+  rows += row('运行状态', info.running ? '运行中' : '未运行');
+  if (info.running) {
+    rows += row('进程 PID', info.pid || '—');
+    rows += row('内存占用', (info.mem_mb || 0) + ' MB');
+  }
+  if (info.script) rows += row('启动脚本', info.script, true);
+  if (info.cwd) rows += row('工作目录', info.cwd, true);
+  if (info.command) rows += row('启动命令', info.command, true);
+
+  let tail;
+  if (info.is_self) {
+    tail = note('err', ICON.err, `端口 ${info.port} 是控制台自身，不能纳管（否则会出现「停止自己」的按钮）。`);
+    confirmAddBtn.disabled = true;
+  } else if (info.duplicate) {
+    tail = note('err', ICON.err, `端口 ${info.port} 已在管理中（${info.duplicate}），无法重复添加。`);
+    confirmAddBtn.disabled = true;
+  } else if (info.manageable) {
+    tail = note('ok', ICON.ok, '已识别启动命令，添加后可正常启动 / 停止 / 设置开机自启。');
+    confirmAddBtn.disabled = false;
+  } else if (info.running) {
+    tail = note('warn', ICON.warn, '未能识别启动命令（可能不是脚本方式启动）。将以「仅监控」模式添加：可查看状态和内存、可停止，但无法由面板启动。');
+    confirmAddBtn.disabled = false;
+  } else {
+    tail = note('warn', ICON.warn, '该端口当前没有服务在运行，无法探测启动命令。将以「仅监控」模式添加，建议先启动服务再添加。');
+    confirmAddBtn.disabled = false;
+  }
+
+  detectBox.innerHTML = `<div class="rows">${rows}</div>${tail}`;
+}
+
+async function detect() {
+  const url = urlInput.value.trim();
+  if (!url) { renderDetect(null, '请先填写服务地址'); return; }
+  detectBtn.disabled = true;
+  detectBtn.innerHTML = '<span class="spinner sm"></span>检测中';
+  detectBox.style.display = 'block';
+  detectBox.innerHTML = note('plain', '', '正在探测…');
+  confirmAddBtn.disabled = true;
+  try {
+    const res = await fetch('/api/tools/discover', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      detectedInfo = null;
+      renderDetect(null, data.error || '检测失败');
+    } else {
+      detectedInfo = data.info;
+      renderDetect(data.info);
+      if (!nameInput.value.trim() && data.info.suggested_name) {
+        nameInput.value = data.info.suggested_name;
+      }
+    }
+  } catch (e) {
+    detectedInfo = null;
+    renderDetect(null, '检测失败：网络错误');
+  } finally {
+    detectBtn.disabled = false;
+    detectBtn.textContent = '检测';
+  }
+}
+
+async function confirmAdd() {
+  if (!detectedInfo) return;
+  const url = urlInput.value.trim();
+  const name = nameInput.value.trim();
+  confirmAddBtn.disabled = true;
+  confirmAddBtn.innerHTML = '<span class="spinner sm"></span>添加中';
+  try {
+    const res = await fetch('/api/tools/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, name })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      toast(data.message || '添加成功', 'ok');
+      closeAddModal();
+      await refresh(true);
+    } else {
+      toast(data.message || '添加失败', 'err');
+      confirmAddBtn.disabled = false;
+    }
+  } catch (e) {
+    toast('添加失败：网络错误', 'err');
+    confirmAddBtn.disabled = false;
+  } finally {
+    confirmAddBtn.textContent = '添加';
+  }
+}
+
+detectBtn.addEventListener('click', detect);
+confirmAddBtn.addEventListener('click', confirmAdd);
+$('#cancelBtn').addEventListener('click', closeAddModal);
+$('#closeModalBtn').addEventListener('click', closeAddModal);
+modal.addEventListener('click', (e) => { if (e.target === modal) closeAddModal(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && modal.classList.contains('open')) closeAddModal();
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && !modal.classList.contains('open')) {
+    e.preventDefault(); $('#searchInput').focus();
+  }
+});
+urlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); detect(); } });
+urlInput.addEventListener('input', () => {
+  // 地址改动后需重新检测
+  detectedInfo = null;
+  confirmAddBtn.disabled = true;
+});
+
+// 有操作进行中时加快轮询，无操作时放慢，减少无谓请求
+setInterval(() => { refresh(true); }, Object.keys(pending).length ? 1500 : 8000);
+
+refresh(false);
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+{
+  "tools": [
+    {
+      "id": "claude-kb",
+      "name": "Claude 知识库",
+      "port": 8788,
+      "url": "http://127.0.0.1:8788",
+      "launchdLabel": "com.local.claudekb.server",
+      "description": "本地文档检索与问答服务（FastAPI）",
+      "interpreter": "/usr/bin/python3",
+      "script": "/Users/Admin/Replay/claude-kb/server.py",
+      "cwd": "/Users/Admin/Replay/claude-kb"
+    },
+    {
+      "id": "llm-proxy",
+      "name": "LLM 代理",
+      "port": 8899,
+      "url": "http://localhost:8899/dashboard",
+      "launchdLabel": "com.shiyu.llm-proxy",
+      "description": "LLM API 转发代理，管理多家模型供应商",
+      "interpreter": "/usr/bin/python3",
+      "script": "/Users/Admin/llm-proxy/proxy.py",
+      "cwd": "/Users/Admin/llm-proxy"
+    },
+    {
+      "id": "account-tool",
+      "name": "账号工具",
+      "port": 8765,
+      "url": "http://127.0.0.1:8765",
+      "launchdLabel": "com.local.accounttool",
+      "description": "本地账号密码本，网页填表写入 账号.md",
+      "interpreter": "/usr/bin/python3",
+      "script": "/Users/Admin/Desktop/Kinth/文档/账号工具/server.py",
+      "cwd": "/Users/Admin/Desktop/Kinth/文档/账号工具"
+    },
+    {
+      "id": "svc-8888",
+      "name": "本地工具管理",
+      "port": 8888,
+      "url": "http://127.0.0.1:8888",
+      "launchdLabel": "com.local.svc8888",
+      "description": "仅监控（未能识别启动命令，无法由面板启动）",
+      "interpreter": null,
+      "script": null,
+      "cwd": "/Users/Admin/tools-launcher"
+    }
+  ]
+}
