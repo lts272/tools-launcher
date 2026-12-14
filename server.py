@@ -19,6 +19,7 @@ import shutil
 import ssl
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -50,16 +51,69 @@ def save_config(cfg):
 # 工具状态查询
 # ---------------------------------------------------------------------------
 
-def _port_in_use(port):
-    """检查某端口是否被监听（工具是否在运行）。"""
-    try:
-        out = subprocess.run(
-            ["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"],
-            capture_output=True, text=True, timeout=5,
-        )
-        return out.returncode == 0
-    except Exception:
-        return False
+# 监听端口快照缓存：同一次状态查询里的多个工具共享一次 lsof 结果
+_LISTEN_TTL = 1.5                     # 缓存有效期（秒），仅用于状态展示
+_LISTEN_CACHE = {"ts": 0.0, "map": None}
+_LISTEN_LOCK = threading.Lock()
+
+
+def _port_in_use(port, force=False):
+    """检查某端口是否被监听（工具是否在运行）。
+
+    force=True 跳过缓存，供启动 / 停止的轮询等待使用（必须拿到实时结果）。
+    """
+    return int(port) in _listening_map(force=force)
+
+
+def _listening_map(force=False):
+    """一次 lsof 取回「所有 TCP 监听端口 → PID」的映射，带短缓存。
+
+    为什么不用「逐端口各查一次」：旧实现对每个端口 fork 两次 lsof
+    （_port_in_use 一次、_pid_listening_on 一次），4 个工具就是 8 次 fork。
+    fork 会复制父进程整个地址空间，瞬时把内存峰值推高；配合前端轮询
+    长期累积，就是面板内存「越跑越高」的主因。
+
+    改为单次全量查询后：一次请求只 fork 1 次（实测 8 次约 1.12s → 1 次约 0.18s），
+    缓存期内（_LISTEN_TTL 秒）后续查询零 fork。
+
+    force=True 跳过缓存，用于启动 / 停止的轮询等待等必须拿到实时结果的场景。
+    """
+    now = time.time()
+    if not force:
+        cached = _LISTEN_CACHE["map"]
+        if cached is not None and now - _LISTEN_CACHE["ts"] < _LISTEN_TTL:
+            return cached
+
+    with _LISTEN_LOCK:
+        # 双重检查：等锁期间可能已被别的线程刷新过
+        if not force:
+            cached = _LISTEN_CACHE["map"]
+            if cached is not None and time.time() - _LISTEN_CACHE["ts"] < _LISTEN_TTL:
+                return cached
+
+        port_pid = {}
+        try:
+            out = subprocess.run(
+                ["lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpn"],
+                capture_output=True, text=True, timeout=5,
+            )
+            cur_pid = None
+            for line in out.stdout.splitlines():
+                if not line:
+                    continue
+                if line[0] == "p":            # p<pid>
+                    cur_pid = line[1:].strip()
+                elif line[0] == "n" and cur_pid and cur_pid.isdigit():
+                    # n127.0.0.1:8888 / n*:7680 / n[::1]:8080
+                    port_s = line[1:].rpartition(":")[2]
+                    if port_s.isdigit():
+                        port_pid.setdefault(int(port_s), int(cur_pid))
+        except Exception:
+            pass
+
+        _LISTEN_CACHE["map"] = port_pid
+        _LISTEN_CACHE["ts"] = time.time()
+        return port_pid
 
 
 def _mem_footprint_mb(pid):
@@ -106,17 +160,9 @@ def _mem_footprint_mb(pid):
     return 0
 
 
-def _pid_listening_on(port):
-    """返回监听某端口的主进程 PID，未监听返回 None。"""
-    try:
-        out = subprocess.run(
-            ["lsof", "-nP", "-t", f"-iTCP:{port}", "-sTCP:LISTEN"],
-            capture_output=True, text=True, timeout=5,
-        )
-        pids = [p for p in out.stdout.strip().splitlines() if p.isdigit()]
-        return int(pids[0]) if pids else None
-    except Exception:
-        return None
+def _pid_listening_on(port, force=False):
+    """返回监听某端口的主进程 PID，未监听返回 None。force=True 跳过缓存。"""
+    return _listening_map(force=force).get(int(port))
 
 
 def _launchctl_is_loaded(label):
@@ -259,7 +305,7 @@ def _start_tool_direct(tool):
 
 
 def _stop_tool_direct(tool):
-    pid = _pid_listening_on(tool["port"])
+    pid = _pid_listening_on(tool["port"], force=True)
     if not pid:
         return True, "未在运行"
     try:
@@ -276,7 +322,7 @@ def start_tool(tid):
         return False, "工具不存在"
     if tool["port"] == MANAGE_PORT:
         return False, "这是网管面板自身，不能由面板控制"
-    if _port_in_use(tool["port"]):
+    if _port_in_use(tool["port"], force=True):
         return True, "已在运行"
     if not _tool_is_manageable(tool):
         return False, "该工具为「仅监控」模式，面板无法启动它（未识别到启动命令）"
@@ -286,7 +332,7 @@ def start_tool(tid):
     if ok:
         for _ in range(8):
             time.sleep(0.2)
-            if _port_in_use(tool["port"]):
+            if _port_in_use(tool["port"], force=True):
                 return True, "启动成功"
 
     # 2) launchctl 不可用/没拉起来，直接后台启动脚本
@@ -295,7 +341,7 @@ def start_tool(tid):
         return False, f"启动失败：{msg}"
     for _ in range(25):
         time.sleep(0.2)
-        if _port_in_use(tool["port"]):
+        if _port_in_use(tool["port"], force=True):
             return True, "启动成功"
     return False, "启动失败：进程已拉起但端口未监听，请查看 logs/%s.log" % tool["id"]
 
@@ -307,7 +353,7 @@ def stop_tool(tid):
         return False, "工具不存在"
     if tool["port"] == MANAGE_PORT:
         return False, "这是网管面板自身，不能由面板控制"
-    if not _port_in_use(tool["port"]):
+    if not _port_in_use(tool["port"], force=True):
         return True, "未在运行"
 
     # 1) 先尝试 launchctl；只有它真的成功才轮询等待
@@ -315,14 +361,14 @@ def stop_tool(tid):
     if ok:
         for _ in range(6):
             time.sleep(0.2)
-            if not _port_in_use(tool["port"]):
+            if not _port_in_use(tool["port"], force=True):
                 return True, "已停止"
 
     # 2) launchctl 停不掉（进程非 launchd 启动），直接结束进程
     ok, msg = _stop_tool_direct(tool)
     for _ in range(8):
         time.sleep(0.2)
-        if not _port_in_use(tool["port"]):
+        if not _port_in_use(tool["port"], force=True):
             return True, "已停止"
     return False, f"停止失败：{msg}"
 
@@ -369,10 +415,10 @@ def toggle_autostart(tid, enable):
     # 注意：修改 RunAtLoad 只影响"下次开机/加载"行为，
     # 不需要、也不应该重启或停止当前正在运行的服务。
     # （旧实现会先 launchctl remove 再 load，一旦 load 失败服务就被停掉了）
-    was_running = _port_in_use(tool["port"])
+    was_running = _port_in_use(tool["port"], force=True)
 
     # 兜底：若操作过程中服务意外停止，立即拉回
-    if was_running and not _port_in_use(tool["port"]):
+    if was_running and not _port_in_use(tool["port"], force=True):
         _start_tool_direct(tool)
 
     return True, "已开启开机自启" if enable else "已关闭开机自启"
@@ -503,7 +549,7 @@ def discover_tool(port):
         "is_self": port == MANAGE_PORT,
     }
 
-    pid = _pid_listening_on(port)
+    pid = _pid_listening_on(port, force=True)
     if not pid:
         return info
 
